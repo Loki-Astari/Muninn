@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.prompt-history/
+.DS_Store

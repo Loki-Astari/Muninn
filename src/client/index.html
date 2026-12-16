@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Muninn</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐦‍⬛</text></svg>" />
+  </head>
+  <body>
+    <aside id="sidebar">
+      <header class="brand">Muninn</header>
+      <div class="space-picker">
+        <select id="space-select" aria-label="MurderSpace"></select>
+        <div id="space-info"></div>
+      </div>
+      <nav id="tree" aria-label="Notes"></nav>
+    </aside>
+    <main id="main"></main>
+
+    <dialog id="add-dialog">
+      <form id="add-form" method="dialog">
+        <h2>Add a MurderSpace</h2>
+        <label>Name <input name="name" required autocomplete="off" /></label>
+        <fieldset class="kind">
+          <label><input type="radio" name="kind" value="local" checked /> Local directory</label>
+          <label><input type="radio" name="kind" value="git" /> Remote git repository</label>
+        </fieldset>
+        <label class="for-local">Directory <input name="path" placeholder="~/Notes" autocomplete="off" /></label>
+        <label class="for-git">Git URL <input name="git" placeholder="https://github.com/you/notes.git" autocomplete="off" /></label>
+        <label class="for-git">Branch <input name="branch" placeholder="default branch" autocomplete="off" /></label>
+        <p class="for-git hint">The repository is cloned into ~/.Muninn/cache and shown read-only.</p>
+        <p id="add-error" class="error" hidden></p>
+        <div class="buttons">
+          <button type="button" id="add-cancel">Cancel</button>
+          <button type="submit" id="add-submit">Add</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

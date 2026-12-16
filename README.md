@@ -1,0 +1,67 @@
+# Muninn
+
+Muninn (one of Odin's ravens: *memory*) shows the markdown notes in a directory in your web browser.
+
+A **MurderSpace** (a murder is a flock of crows) is a directory, and everything under it, holding markdown
+notes plus any images or other files they link to. It is meant to be kept in source control. A MurderSpace
+can also be a remote git repository, which Muninn clones and shows read-only.
+
+## Running
+
+Needs Node 23.6 or later (Node runs the TypeScript directly) and `git` for remote MurderSpaces.
+
+```bash
+npm install
+npm start          # builds the browser code, then serves http://localhost:4100/
+npm run dev        # same, but rebuilds the browser code as you edit it
+npm test           # unit tests
+npm run check      # type-check server and browser code
+```
+
+## Configuration: `~/.Muninn/config.json`
+
+Created empty on first start. MurderSpaces can be added here or with **+ Add MurderSpace…** in the sidebar.
+
+```json
+{
+  "port": 4100,
+  "murderSpaces": [
+    { "name": "Notes", "path": "~/Notes" },
+    { "name": "Awesome", "git": "https://github.com/sindresorhus/awesome.git", "branch": "main" }
+  ],
+  "lastOpened": "Notes"
+}
+```
+
+- `path`: a local directory. Muninn watches it, so a note edited in another editor is redisplayed.
+- `git`: a remote repository, shallow-cloned into `~/.Muninn/cache/`. Use **refresh** in the sidebar to fetch
+  the latest commit. `branch` is optional.
+- `port`: optional; the `PORT` environment variable overrides it.
+- `MUNINN_HOME` (environment variable): use a directory other than `~/.Muninn`.
+
+## What is shown
+
+- The sidebar lists directories and markdown files (`.md`, `.markdown`) only. A directory with no markdown file
+  anywhere below it is not listed. Dot files and directories (`.git`, ...) and `node_modules` are skipped.
+- A directory shows a listing of its notes and sub-directories, each with a title and a summary:
+  - **title**: front matter `title`, else the first `# heading`, else the file name;
+  - **summary**: front matter `summary` or `description`, else the first paragraph (cut to about 200 characters).
+  - A sub-directory's title and summary come from its `README.md` or `index.md`, when it has one.
+- Relative links between notes open inside Muninn; images and other linked files are served from the
+  MurderSpace. A link starting with `/` is taken from the MurderSpace root.
+
+## Layout
+
+```
+src/server/   Node + Express: config, spaces (local and git), tree, markdown rendering, file watching
+src/client/   Browser code (plain TypeScript, bundled by Vite)
+src/shared/   Types used by both
+test/         Unit tests (node:test)
+examples/     A small MurderSpace to try things on
+```
+
+## Safety
+
+Muninn listens on 127.0.0.1 only and refuses requests addressed to any host but localhost. Paths cannot leave
+a MurderSpace (symbolic links included), markdown is sanitised before display, and linked files are served
+with a sandbox policy so an SVG or HTML file from a cloned repository cannot run scripts.

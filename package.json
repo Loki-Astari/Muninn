@@ -1,0 +1,33 @@
+{
+  "name": "muninn",
+  "version": "0.1.0",
+  "description": "Muninn: browse the markdown notes in your MurderSpaces from a web browser",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "build": "vite build",
+    "prestart": "vite build",
+    "start": "node src/server/main.ts",
+    "dev": "MUNINN_DEV=1 node --watch-path=src/server --watch-path=src/shared src/server/main.ts",
+    "check": "tsc -p tsconfig.json && tsc -p src/client/tsconfig.json",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "highlight.js": "^11.13.0",
+    "markdown-it": "^15.1.0",
+    "sanitize-html": "^2.18.2",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.12",
+    "@types/sanitize-html": "^2.16.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}
