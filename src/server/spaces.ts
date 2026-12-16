@@ -9,6 +9,7 @@ import { type SpaceConfig, cacheDir, expandHome, loadConfig, updateConfig } from
 import type { EventHub } from './events.ts';
 import { checkGitUrl, cloneOrUpdate } from './git.ts';
 import { HttpError, isHiddenName } from './paths.ts';
+import { SETTINGS_FILE } from './settings.ts';
 
 /** How long to wait after a change before telling the browser, so a burst of writes is one event. */
 const CHANGE_DELAY_MS = 300;
@@ -181,6 +182,7 @@ export class SpaceManager {
       space.watcher = fs.watch(space.root, { recursive: true }, (_event, filename) => {
         if (!filename) return;
         const rel = filename.toString().split(path.sep).join('/');
+        if (rel === SETTINGS_FILE) return this.events.send({ type: 'settings', space: space.name });
         const parts = rel.split('/');
         if (parts.some(isHiddenName) || EDITOR_NOISE.test(parts[parts.length - 1])) return;
         pending.add(rel);

@@ -110,8 +110,12 @@ md.core.ruler.push('task_lists', (state: StateCore) => {
 
     first.content = first.content.slice(match[0].length);
     const box = new state.Token('html_inline', '', 0);
-    box.content = `<input type="checkbox" disabled data-line="${line}"${done ? ' checked' : ''}>`; // spacing comes from CSS
+    box.content = `<input type="checkbox" disabled data-line="${line}"${done ? ' checked' : ''}><span class="task-text">`;
+    const close = new state.Token('html_inline', '', 0);
+    close.content = '</span>';
+    // The item's own text is wrapped, so styling a ticked item leaves a nested list alone.
     inline.children!.unshift(box);
+    inline.children!.push(close);
     tokens[i - 2].attrJoin('class', 'task-list-item');
   }
 });

@@ -377,17 +377,17 @@ select {
   opacity: 0.4;
 }
 
-/* A ticked item is greyed and struck through (not its nested sub-list). */
-.markdown-body .task-list-item:has(> input:checked),
-.markdown-body .task-list-item:has(> p > input:checked) > p {
+/*
+ * How a ticked item looks is set per MurderSpace by "completedTasks" in .muninn.json:
+ * normal, muted (greyed) or strikethrough (greyed and struck through).
+ * Only the item's own text (.task-text) changes, not a nested sub-list.
+ */
+body:not([data-completed-tasks='normal']) .markdown-body input:checked + .task-text {
   color: var(--muted);
-  text-decoration: line-through;
 }
 
-.markdown-body .task-list-item:has(> input:checked) > ul,
-.markdown-body .task-list-item:has(> input:checked) > ol {
-  color: var(--fg);
-  text-decoration: none;
+body[data-completed-tasks='strikethrough'] .markdown-body input:checked + .task-text {
+  text-decoration: line-through;
 }
 
 .task-count {
@@ -403,6 +403,7 @@ select {
 }
 
 #toast {
+  white-space: pre-line;
   position: fixed;
   right: 20px;
   bottom: 20px;

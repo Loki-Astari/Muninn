@@ -5,7 +5,7 @@
 //   /s/<space>/some/dir/        a directory listing
 //   /s/<space>/some/note.md     a note
 
-import type { DirEntry, ServerEvent, SpaceInfo, TreeNode } from '../shared/types.ts';
+import { DEFAULT_SETTINGS, type DirEntry, type ServerEvent, type SpaceInfo, type SpaceSettings, type TreeNode } from '../shared/types.ts';
 import { api } from './api.ts';
 import './styles.css';
 
@@ -107,7 +107,7 @@ async function showLocation(): Promise<void> {
     renderSpacePicker();
     void api.setLastOpened(route.space).catch(() => {});
     state.lastOpened = route.space;
-    await loadTree();
+    await Promise.all([loadTree(), loadSettings()]);
   }
   expandTo(route.path);
   renderTree();
@@ -457,6 +457,27 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
+// ------------------------------------------------------------------ MurderSpace settings (.muninn.json)
+
+/** Reads the settings of the current MurderSpace and applies them to the page. */
+async function loadSettings(): Promise<void> {
+  const space = state.route?.space;
+  if (!space) return;
+  let settings: SpaceSettings = DEFAULT_SETTINGS;
+  try {
+    const res = await api.settings(space);
+    settings = res.settings;
+    if (res.warnings.length) showToast(res.warnings.join('\n'));
+  } catch {
+    // space not ready yet: keep the defaults until it is
+  }
+  if (space === state.route?.space) applySettings(settings);
+}
+
+function applySettings(settings: SpaceSettings): void {
+  document.body.dataset.completedTasks = settings.completedTasks;
+}
+
 // ------------------------------------------------------------------ live updates
 
 async function loadSpaces(): Promise<void> {
@@ -474,7 +495,7 @@ function onServerEvent(event: ServerEvent): void {
       renderSpacePicker();
       const after = currentSpace()?.status;
       if (state.route && before !== after) {
-        await loadTree();
+        await Promise.all([loadTree(), loadSettings()]);
         renderTree();
         await renderMain();
       }
@@ -483,7 +504,9 @@ function onServerEvent(event: ServerEvent): void {
   }
 
   const route = state.route;
-  if (event.type !== 'changed' || !route || event.space !== route.space) return;
+  if (!route || event.space !== route.space) return;
+  if (event.type === 'settings') return void loadSettings();
+  if (event.paths.includes('')) void loadSettings(); // the whole space was (re)loaded
 
   // Refresh the tree for any change: files may have been added, removed or renamed.
   clearTimeout(treeTimer);

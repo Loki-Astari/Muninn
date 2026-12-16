@@ -78,6 +78,26 @@ export interface DirView {
   entries: DirEntry[];
 }
 
+/** How a ticked task list item is shown. */
+export const COMPLETED_TASK_STYLES = ['normal', 'muted', 'strikethrough'] as const;
+export type CompletedTaskStyle = (typeof COMPLETED_TASK_STYLES)[number];
+
+/** Display settings for a MurderSpace, read from .muninn.json at its root. */
+export interface SpaceSettings {
+  completedTasks: CompletedTaskStyle;
+}
+
+export const DEFAULT_SETTINGS: SpaceSettings = {
+  completedTasks: 'muted',
+};
+
+export interface SpaceSettingsResponse {
+  settings: SpaceSettings;
+  /** Problems found in .muninn.json; the defaults are used for anything wrong. */
+  warnings: string[];
+}
+
 export type ServerEvent =
   | { type: 'spaces' }
-  | { type: 'changed'; space: string; paths: string[] };
+  | { type: 'changed'; space: string; paths: string[] }
+  | { type: 'settings'; space: string };

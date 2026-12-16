@@ -8,6 +8,7 @@ import type { EventHub } from './events.ts';
 import { readNoteInfo, renderMarkdown } from './markdown.ts';
 import { HttpError, MARKDOWN, cleanRelPath, safeResolve } from './paths.ts';
 import type { SpaceManager } from './spaces.ts';
+import { readSettings } from './settings.ts';
 import { updateTaskInFile } from './tasks.ts';
 import { buildTree, countNotes } from './tree.ts';
 
@@ -35,6 +36,10 @@ export function createApp(spaces: SpaceManager, events: EventHub): express.Expre
 
   app.post('/api/spaces/:space/refresh', async (req, res) => {
     res.json(await spaces.refresh(req.params.space));
+  });
+
+  app.get('/api/spaces/:space/settings', async (req, res) => {
+    res.json(await readSettings(spaces.ready(req.params.space).root));
   });
 
   app.get('/api/spaces/:space/tree', async (req, res) => {

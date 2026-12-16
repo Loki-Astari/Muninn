@@ -39,6 +39,27 @@ Created empty on first start. MurderSpaces can be added here or with **+ Add Mur
 - `port`: optional; the `PORT` environment variable overrides it.
 - `MUNINN_HOME` (environment variable): use a directory other than `~/.Muninn`.
 
+## MurderSpace settings: `.muninn.json`
+
+Optional, at the root of a MurderSpace, so the settings are kept in source control with the notes.
+Changes are picked up straight away by open pages.
+
+```json
+{
+  "completedTasks": "muted"
+}
+```
+
+- `completedTasks`: how a ticked task list item is shown: `"normal"`, `"muted"` (greyed, the default)
+  or `"strikethrough"` (greyed and struck through).
+
+## Task lists
+
+`- [ ] todo` and `- [x] done` items (numbered and nested ones too) are shown as checkboxes. In a local
+MurderSpace, ticking one saves the change into the markdown file, so the state is kept in source control.
+If the file was saved elsewhere since it was displayed, the tick is refused and the page reloads.
+Remote git MurderSpaces are read-only. Directory listings show how many of a note's tasks are done.
+
 ## What is shown
 
 - The sidebar lists directories and markdown files (`.md`, `.markdown`) only. A directory with no markdown file
