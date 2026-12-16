@@ -278,6 +278,56 @@ async function renderMain(keepScroll = false): Promise<void> {
   }
 }
 
+// ------------------------------------------------------------------ task lists
+
+/** The note on screen, and the modification time of the version shown. */
+let shown: { space: string; path: string; mtime: number } | null = null;
+
+/** Saves run one after another, each using the modification time the previous one returned. */
+let saving: Promise<void> = Promise.resolve();
+
+/** Lets the checkboxes of a task list be ticked; each tick is saved into the markdown file. */
+function enableTasks(article: HTMLElement): void {
+  for (const box of article.querySelectorAll<HTMLInputElement>('input[type=checkbox][data-line]')) {
+    box.disabled = false;
+    box.title = 'Tick to save into the file';
+  }
+  article.addEventListener('change', (event) => {
+    const box = event.target;
+    if (!(box instanceof HTMLInputElement) || box.type !== 'checkbox' || !box.dataset.line) return;
+    const line = Number(box.dataset.line);
+    const done = box.checked;
+    saving = saving.then(() => saveTask(box, line, done));
+  });
+}
+
+async function saveTask(box: HTMLInputElement, line: number, done: boolean): Promise<void> {
+  const note = shown;
+  if (!note) return;
+  box.classList.add('saving');
+  try {
+    const result = await api.setTask(note.space, { path: note.path, line, done, mtime: note.mtime });
+    note.mtime = result.mtime;
+  } catch (err) {
+    box.checked = !done;
+    showToast(`Not saved: ${(err as Error).message}`);
+    await renderMain(true); // show the file as it is now
+  } finally {
+    box.classList.remove('saving');
+  }
+}
+
+let toastTimer: number | undefined;
+
+function showToast(text: string): void {
+  let toast = document.getElementById('toast');
+  if (!toast) document.body.append((toast = el('div', { id: 'toast' })));
+  toast.textContent = text;
+  toast.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove('visible'), 4000);
+}
+
 function showMessage(title: string, text: string, isError = false): void {
   document.title = `${title} · Muninn`;
   main.replaceChildren(el('div', { className: 'message' }, el('h1', { textContent: title }), el('p', { className: isError ? 'error' : 'muted', textContent: text })));
@@ -305,6 +355,8 @@ async function fileView(route: Route): Promise<HTMLElement> {
   document.title = `${file.title} · Muninn`;
   const article = el('article', { className: 'markdown-body' });
   article.innerHTML = file.html; // already sanitised by the server
+  shown = { space: route.space, path: route.path, mtime: file.mtime };
+  if (!currentSpace()?.readOnly) enableTasks(article);
   return el(
     'div',
     { className: 'page' },
@@ -328,11 +380,18 @@ function listingItem(space: string, entry: DirEntry): HTMLLIElement {
   const meta = isDir
     ? `${entry.name}/ · ${entry.noteCount} note${entry.noteCount === 1 ? '' : 's'}`
     : `${entry.name} · ${formatDate(entry.mtime)}`;
+  const tasks = entry.tasks
+    ? el('span', {
+        className: 'task-count' + (entry.tasks.done === entry.tasks.total ? ' all-done' : ''),
+        textContent: `✓ ${entry.tasks.done}/${entry.tasks.total}`,
+        title: `${entry.tasks.done} of ${entry.tasks.total} tasks done`,
+      })
+    : null;
   return el(
     'li',
     { className: isDir ? 'dir' : 'file' },
     el('a', { href: routeUrl({ space, path: entry.path, kind: entry.type }), className: 'title' }, el('span', { className: 'icon', textContent: isDir ? '📁' : '📄' }), entry.title),
-    el('div', { className: 'meta muted', textContent: meta }),
+    el('div', { className: 'meta muted' }, meta, tasks),
     entry.summary ? el('p', { className: 'summary', textContent: entry.summary }) : null,
   );
 }

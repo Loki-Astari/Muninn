@@ -90,6 +90,13 @@ export class SpaceManager {
     return space;
   }
 
+  /** The space, ready to be changed. Remote git spaces are read-only. */
+  writable(name: string): Space {
+    const space = this.ready(name);
+    if (space.kind === 'git') throw new HttpError(403, `"${name}" is a git repository and is read-only`);
+    return space;
+  }
+
   async add(req: NewSpaceRequest): Promise<SpaceInfo> {
     const name = req.name?.trim();
     if (!name) throw new HttpError(400, 'A MurderSpace needs a name');

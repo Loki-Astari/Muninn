@@ -369,6 +369,57 @@ select {
   margin: 0 0.4em 0 -1.4em;
 }
 
+.markdown-body .task-list-item input:enabled {
+  cursor: pointer;
+}
+
+.markdown-body .task-list-item input.saving {
+  opacity: 0.4;
+}
+
+/* A ticked item is greyed and struck through (not its nested sub-list). */
+.markdown-body .task-list-item:has(> input:checked),
+.markdown-body .task-list-item:has(> p > input:checked) > p {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.markdown-body .task-list-item:has(> input:checked) > ul,
+.markdown-body .task-list-item:has(> input:checked) > ol {
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.task-count {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.task-count.all-done {
+  color: var(--bg);
+  background: var(--muted);
+}
+
+#toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  max-width: 420px;
+  padding: 10px 14px;
+  color: #fff;
+  background: var(--error);
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+#toast.visible {
+  opacity: 1;
+}
+
 /* syntax highlighting (highlight.js class names) */
 .hljs-keyword,
 .hljs-selector-tag,

@@ -36,7 +36,11 @@ describe('extractInfo', () => {
 
 describe('parseFrontMatter', () => {
   test('leaves files without front matter alone', () => {
-    assert.deepEqual(parseFrontMatter('# x\n---\n'), { data: {}, body: '# x\n---\n' });
+    assert.deepEqual(parseFrontMatter('# x\n---\n'), { data: {}, body: '# x\n---\n', bodyLine: 0 });
+  });
+
+  test('knows the line where the body starts', () => {
+    assert.equal(parseFrontMatter('---\na: 1\nb: 2\n---\nbody').bodyLine, 4);
   });
 });
 

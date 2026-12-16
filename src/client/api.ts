@@ -1,6 +1,15 @@
 // Calls to the Muninn server.
 
-import type { DirView, FileView, NewSpaceRequest, SpaceInfo, SpacesResponse, TreeNode } from '../shared/types.ts';
+import type {
+  DirView,
+  FileView,
+  NewSpaceRequest,
+  SpaceInfo,
+  SpacesResponse,
+  TaskUpdate,
+  TaskUpdateResult,
+  TreeNode,
+} from '../shared/types.ts';
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -26,5 +35,6 @@ export const api = {
   refresh: (space: string) => call<SpaceInfo>(`${spaceUrl(space)}/refresh`, { method: 'POST' }),
   tree: (space: string) => call<TreeNode>(`${spaceUrl(space)}/tree`),
   file: (space: string, path: string) => call<FileView>(`${spaceUrl(space)}/file?path=${encodeURIComponent(path)}`),
+  setTask: (space: string, update: TaskUpdate) => call<TaskUpdateResult>(`${spaceUrl(space)}/task`, sendJson('POST', update)),
   dir: (space: string, path: string) => call<DirView>(`${spaceUrl(space)}/dir?path=${encodeURIComponent(path)}`),
 };

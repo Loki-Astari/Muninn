@@ -3,11 +3,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import type { DirEntry, DirView, FileView, NewSpaceRequest, SpacesResponse } from '../shared/types.ts';
+import type { DirEntry, DirView, FileView, NewSpaceRequest, SpacesResponse, TaskUpdate, TaskUpdateResult } from '../shared/types.ts';
 import type { EventHub } from './events.ts';
 import { readNoteInfo, renderMarkdown } from './markdown.ts';
 import { HttpError, MARKDOWN, cleanRelPath, safeResolve } from './paths.ts';
 import type { SpaceManager } from './spaces.ts';
+import { updateTaskInFile } from './tasks.ts';
 import { buildTree, countNotes } from './tree.ts';
 
 const README = /^(readme|index|_index)\.(md|markdown)$/i;
@@ -49,6 +50,20 @@ export function createApp(spaces: SpaceManager, events: EventHub): express.Expre
     const { html, title } = renderMarkdown(src, { space: space.name, filePath: rel });
     const body: FileView = { path: rel, title, html, mtime: stat.mtimeMs };
     res.json(body);
+  });
+
+  // Ticks or unticks one task list item in a note.
+  app.post('/api/spaces/:space/task', async (req, res) => {
+    const space = spaces.writable(req.params.space);
+    const body = (req.body ?? {}) as Partial<TaskUpdate>;
+    if (!Number.isInteger(body.line) || typeof body.done !== 'boolean' || typeof body.mtime !== 'number') {
+      throw new HttpError(400, 'Expected { path, line, done, mtime }');
+    }
+    const rel = cleanRelPath(String(body.path ?? ''));
+    if (!MARKDOWN.test(rel)) throw new HttpError(400, `Not a markdown file: ${rel}`);
+    const abs = await safeResolve(space.root, rel);
+    const result: TaskUpdateResult = { mtime: await updateTaskInFile(abs, body.line!, body.done, body.mtime) };
+    res.json(result);
   });
 
   app.get('/api/spaces/:space/dir', async (req, res) => {

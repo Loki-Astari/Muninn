@@ -25,8 +25,9 @@ test('the tree holds only markdown files and the directories that contain them',
     'projects/muninn/design.md',
     'projects/muninn/ideas.md',
     'README.md',
+    'todo.md',
   ]);
-  assert.equal(countNotes(tree), 4);
+  assert.equal(countNotes(tree), 5);
 });
 
 test('paths cannot leave the MurderSpace or reach hidden files', async () => {

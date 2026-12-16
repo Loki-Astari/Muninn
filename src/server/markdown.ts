@@ -6,6 +6,7 @@ import hljs from 'highlight.js';
 import MarkdownIt, { type StateCore, type Token } from 'markdown-it';
 import sanitizeHtml from 'sanitize-html';
 import { parse as parseYaml } from 'yaml';
+import type { TaskCount } from '../shared/types.ts';
 import { MARKDOWN } from './paths.ts';
 
 const SUMMARY_LENGTH = 200;
@@ -15,6 +16,8 @@ const SUMMARY_LENGTH = 200;
 export interface FrontMatter {
   data: Record<string, unknown>;
   body: string;
+  /** Line number (0-based) in the file where body starts. */
+  bodyLine: number;
 }
 
 const YAML_FRONT = /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
@@ -22,7 +25,12 @@ const TOML_FRONT = /^\+\+\+[ \t]*\r?\n[\s\S]*?\r?\n\+\+\+[ \t]*(?:\r?\n|$)/;
 
 /** Splits off YAML front matter. TOML front matter (Hugo's +++) is removed but not read. */
 export function parseFrontMatter(src: string): FrontMatter {
-  const text = src.replace(/^﻿/, '');
+  const text = src.replace(/^\uFEFF/, '');
+  const split = (data: Record<string, unknown>, length: number): FrontMatter => ({
+    data,
+    body: text.slice(length),
+    bodyLine: text.slice(0, length).split('\n').length - 1,
+  });
   const yaml = YAML_FRONT.exec(text);
   if (yaml) {
     let data: unknown;
@@ -32,11 +40,10 @@ export function parseFrontMatter(src: string): FrontMatter {
       data = {};
     }
     const isObject = typeof data === 'object' && data !== null && !Array.isArray(data);
-    return { data: isObject ? (data as Record<string, unknown>) : {}, body: text.slice(yaml[0].length) };
+    return split(isObject ? (data as Record<string, unknown>) : {}, yaml[0].length);
   }
   const toml = TOML_FRONT.exec(text);
-  if (toml) return { data: {}, body: text.slice(toml[0].length) };
-  return { data: {}, body: text };
+  return split({}, toml ? toml[0].length : 0);
 }
 
 // ---------------------------------------------------------------- markdown-it setup
@@ -73,8 +80,20 @@ md.core.ruler.push('heading_ids', (state: StateCore) => {
   }
 });
 
-/** '- [ ] todo' and '- [x] done' become checkboxes (shown, not editable). */
+/** What the parser learns about a file while parsing it. */
+type ParseEnv = {
+  /** Line in the file where the markdown body starts (after front matter). */
+  lineOffset?: number;
+  tasks?: TaskCount;
+};
+
+/**
+ * '- [ ] todo' and '- [x] done' become checkboxes. Each one records the line of the file
+ * it came from (data-line), so ticking it in the browser can change that line.
+ * They are rendered disabled; the browser enables them when the MurderSpace can be written.
+ */
 md.core.ruler.push('task_lists', (state: StateCore) => {
+  const env = state.env as ParseEnv;
   const tokens = state.tokens;
   for (let i = 2; i < tokens.length; i++) {
     const inline = tokens[i];
@@ -83,9 +102,15 @@ md.core.ruler.push('task_lists', (state: StateCore) => {
     const match = first?.type === 'text' ? /^\[([ xX])\]\s+/.exec(first.content) : null;
     if (!first || !match) continue;
 
+    const done = match[1] !== ' ';
+    const line = (tokens[i - 2].map?.[0] ?? -1) + (env.lineOffset ?? 0);
+    env.tasks ??= { done: 0, total: 0 };
+    env.tasks.total++;
+    if (done) env.tasks.done++;
+
     first.content = first.content.slice(match[0].length);
     const box = new state.Token('html_inline', '', 0);
-    box.content = `<input type="checkbox" disabled${match[1] === ' ' ? '' : ' checked'}> `;
+    box.content = `<input type="checkbox" disabled data-line="${line}"${done ? ' checked' : ''}>`; // spacing comes from CSS
     inline.children!.unshift(box);
     tokens[i - 2].attrJoin('class', 'task-list-item');
   }
@@ -166,7 +191,7 @@ function sanitize(html: string, ctx: LinkContext): string {
       '*': ['id', 'class', 'title', 'align'],
       a: ['href', 'name', 'target', 'rel'],
       img: ['src', 'alt', 'width', 'height'],
-      input: ['type', 'checked', 'disabled'],
+      input: ['type', 'checked', 'disabled', 'data-line'],
       ol: ['start'],
       th: ['style', 'colspan', 'rowspan'],
       td: ['style', 'colspan', 'rowspan'],
@@ -191,8 +216,9 @@ function sanitize(html: string, ctx: LinkContext): string {
 }
 
 export function renderMarkdown(src: string, ctx: LinkContext): { html: string; title: string } {
-  const { data, body } = parseFrontMatter(src);
-  const tokens = md.parse(body, {});
+  const { data, body, bodyLine } = parseFrontMatter(src);
+  const env: ParseEnv = { lineOffset: bodyLine };
+  const tokens = md.parse(body, env);
   const html = sanitize(md.renderer.render(tokens, md.options, {}), ctx);
   return { html, title: findTitle(data, tokens, path.posix.basename(ctx.filePath)) };
 }
@@ -202,6 +228,8 @@ export function renderMarkdown(src: string, ctx: LinkContext): { html: string; t
 export interface NoteInfo {
   title: string;
   summary: string;
+  /** Present when the note has task list items. */
+  tasks?: TaskCount;
 }
 
 function stringField(data: Record<string, unknown>, ...keys: string[]): string | undefined {
@@ -243,8 +271,11 @@ function truncate(text: string): string {
 
 export function extractInfo(src: string, fileName: string): NoteInfo {
   const { data, body } = parseFrontMatter(src);
-  const tokens = md.parse(body, {});
-  return { title: findTitle(data, tokens, fileName), summary: findSummary(data, tokens) };
+  const env: ParseEnv = {};
+  const tokens = md.parse(body, env);
+  const info: NoteInfo = { title: findTitle(data, tokens, fileName), summary: findSummary(data, tokens) };
+  if (env.tasks) info.tasks = env.tasks;
+  return info;
 }
 
 const infoCache = new Map<string, { mtimeMs: number; size: number; info: NoteInfo }>();

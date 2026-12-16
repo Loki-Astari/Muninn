@@ -34,10 +34,29 @@ export interface TreeNode {
   children?: TreeNode[];
 }
 
+export interface TaskCount {
+  done: number;
+  total: number;
+}
+
 export interface FileView {
   path: string;
   title: string;
   html: string;
+  /** Modification time of the file as rendered; sent back when ticking a task. */
+  mtime: number;
+}
+
+export interface TaskUpdate {
+  path: string;
+  /** 0-based line of the task in the file (the checkbox's data-line). */
+  line: number;
+  done: boolean;
+  /** FileView.mtime of the version the browser shows. */
+  mtime: number;
+}
+
+export interface TaskUpdateResult {
   mtime: number;
 }
 
@@ -49,6 +68,8 @@ export interface DirEntry {
   summary: string;
   /** For directories: number of markdown files anywhere below it. */
   noteCount?: number;
+  /** For notes with task list items. */
+  tasks?: TaskCount;
   mtime: number;
 }
 
