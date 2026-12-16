@@ -26,6 +26,8 @@ const state = {
   tree: null as TreeNode | null,
   treeError: '',
   expanded: new Set<string>(),
+  /** The 'new note' input open in the tree, if any. */
+  creating: null as { dir: string; value: string; error: string; busy: boolean } | null,
 };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -105,6 +107,7 @@ async function showLocation(): Promise<void> {
   if (spaceChanged) {
     state.expanded = loadExpanded(route.space);
     state.tree = null;
+    state.creating = null;
     renderSpacePicker();
     void api.setLastOpened(route.space).catch(() => {});
     state.lastOpened = route.space;
@@ -205,20 +208,115 @@ function renderTree(): void {
     return void treeNav.replaceChildren(el('p', { className: 'muted', textContent: message }));
   }
 
-  const rootRow = el('a', {
-    className: 'tree-root' + (route.kind === 'dir' && route.path === '' ? ' selected' : ''),
-    href: routeUrl({ space: route.space, path: '', kind: 'dir' }),
-    textContent: route.space,
-  });
+  const rootRow = el(
+    'div',
+    { className: 'row tree-root' + (route.kind === 'dir' && route.path === '' ? ' selected' : '') },
+    el('a', { href: routeUrl({ space: route.space, path: '', kind: 'dir' }), textContent: route.space }),
+    addNoteButton(''),
+  );
   const children = state.tree.children ?? [];
+  renderingTree = true;
   treeNav.replaceChildren(
     rootRow,
-    children.length ? treeList(children, route) : el('p', { className: 'muted', textContent: 'No markdown files here.' }),
+    children.length || state.creating?.dir === ''
+      ? treeList(children, route, '')
+      : el('p', { className: 'muted', textContent: 'No markdown files here.' }),
+  );
+  renderingTree = false;
+
+  // Rebuilding the tree (after a change on disk, say) must not lose what is being typed.
+  const input = treeNav.querySelector<HTMLInputElement>('.new-note input');
+  if (input && document.activeElement !== input) {
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+}
+
+function treeList(nodes: TreeNode[], route: Route, dir: string): HTMLUListElement {
+  return el(
+    'ul',
+    { className: 'tree' },
+    state.creating?.dir === dir ? newNoteItem(state.creating) : null,
+    ...nodes.map((node) => treeItem(node, route)),
   );
 }
 
-function treeList(nodes: TreeNode[], route: Route): HTMLUListElement {
-  return el('ul', { className: 'tree' }, ...nodes.map((node) => treeItem(node, route)));
+// ------------------------------------------------------------------ new notes
+
+/** True while the tree is being rebuilt, when the input losing focus is not the reader leaving it. */
+let renderingTree = false;
+
+/** The '+' shown on a directory row; it opens an input for a new note in that directory. */
+function addNoteButton(dir: string): HTMLButtonElement | null {
+  if (currentSpace()?.readOnly) return null;
+  const button = el('button', {
+    className: 'add-note',
+    textContent: '+',
+    title: `New note in ${dir || state.route?.space || 'this MurderSpace'}`,
+  });
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    state.creating = { dir, value: '', error: '', busy: false };
+    if (dir) {
+      state.expanded.add(dir);
+      saveExpanded();
+    }
+    renderTree();
+  });
+  return button;
+}
+
+function newNoteItem(creating: NonNullable<typeof state.creating>): HTMLLIElement {
+  const input = el('input', {
+    value: creating.value,
+    placeholder: 'Note name, or path/to/note',
+    spellcheck: false,
+    disabled: creating.busy,
+  });
+  input.title = 'Enter creates the note; folders in the path are created too. Escape cancels.';
+  input.addEventListener('input', () => {
+    creating.value = input.value;
+    creating.error = '';
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') void submitNewNote(creating);
+    if (event.key === 'Escape') cancelNewNote();
+  });
+  input.addEventListener('blur', () => {
+    if (!renderingTree && !creating.busy) cancelNewNote();
+  });
+  return el(
+    'li',
+    { className: 'new-note' },
+    el('div', { className: 'row' }, el('span', { className: 'twisty', textContent: '+' }), input),
+    creating.error ? el('p', { className: 'error', textContent: creating.error }) : null,
+  );
+}
+
+function cancelNewNote(): void {
+  if (!state.creating) return;
+  state.creating = null;
+  renderTree();
+}
+
+async function submitNewNote(creating: NonNullable<typeof state.creating>): Promise<void> {
+  const route = state.route;
+  const typed = creating.value.trim();
+  if (!route || !typed || creating.busy) return;
+  // A leading '/' starts from the MurderSpace root; anything else is inside the directory clicked.
+  const path = typed.startsWith('/') ? typed.slice(1) : creating.dir ? `${creating.dir}/${typed}` : typed;
+
+  creating.busy = true;
+  try {
+    const note = await api.createNote(route.space, path);
+    state.creating = null;
+    await loadTree();
+    navigate(routeUrl({ space: route.space, path: note.path, kind: 'file' }));
+  } catch (err) {
+    creating.busy = false;
+    creating.error = (err as Error).message;
+    renderTree();
+  }
 }
 
 function treeItem(node: TreeNode, route: Route): HTMLLIElement {
@@ -246,8 +344,8 @@ function treeItem(node: TreeNode, route: Route): HTMLLIElement {
   return el(
     'li',
     { className: 'dir' + (open ? ' open' : '') },
-    el('div', { className: 'row' + (selected ? ' selected' : '') }, twisty, link),
-    open ? treeList(node.children ?? [], route) : null,
+    el('div', { className: 'row' + (selected ? ' selected' : '') }, twisty, link, addNoteButton(node.path)),
+    open ? treeList(node.children ?? [], route, node.path) : null,
   );
 }
 

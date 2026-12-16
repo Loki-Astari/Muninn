@@ -158,8 +158,9 @@ select {
 }
 
 .tree-root {
-  display: block;
-  padding: 3px 10px;
+  display: flex;
+  align-items: center;
+  padding: 1px 0 1px 6px;
   margin-bottom: 2px;
   border-radius: 5px;
   color: var(--fg);
@@ -200,6 +201,62 @@ select {
 .tree .row.selected,
 .tree-root.selected {
   background: var(--selected-bg);
+}
+
+#tree .tree-root a {
+  flex: 1;
+  padding: 2px 4px;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+#tree .tree-root a:hover {
+  text-decoration: none;
+}
+
+/* the '+' on a directory row: shown when the row is hovered */
+.add-note {
+  flex-shrink: 0;
+  width: 22px;
+  height: 20px;
+  margin-right: 4px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.row:hover > .add-note,
+.add-note:focus-visible {
+  opacity: 1;
+}
+
+.add-note:hover {
+  color: var(--fg);
+  background: var(--selected-bg);
+}
+
+.new-note input {
+  flex: 1;
+  min-width: 0;
+  margin: 1px 6px 1px 0;
+  padding: 2px 6px;
+  font-size: 13px;
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  outline: none;
+}
+
+.new-note .error {
+  margin: 2px 6px 4px 24px;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .tree .dir > .row > a {
@@ -662,7 +719,7 @@ dialog fieldset label {
 }
 
 /* :where() gives this general style no weight, so any specific button style wins. */
-button:where(:not(.twisty, .link-button, .sort-button, .table-magnifier)) {
+button:where(:not(.twisty, .link-button, .sort-button, .table-magnifier, .add-note)) {
   padding: 6px 14px;
   background: var(--sidebar-bg);
   border: 1px solid var(--border);

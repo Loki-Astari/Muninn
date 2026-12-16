@@ -56,6 +56,16 @@ export interface TaskUpdate {
   mtime: number;
 }
 
+export interface NewNoteRequest {
+  /** What was typed, relative to the MurderSpace root: 'Ideas', '2027/january', 'plans/q1.md'. */
+  path: string;
+}
+
+export interface NewNoteResult {
+  /** The path of the note created, '.md' included. */
+  path: string;
+}
+
 export interface TaskUpdateResult {
   mtime: number;
 }

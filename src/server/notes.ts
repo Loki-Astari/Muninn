@@ -1,0 +1,61 @@
+// Creates new notes. Only notes are created; any directories in the path are made along the way.
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { HttpError, MARKDOWN, cleanRelPath } from './paths.ts';
+
+/**
+ * Turns what was typed into the path of a note: 'Meeting notes' -> 'Meeting notes.md',
+ * '2027/january' -> '2027/january.md'. Refuses '..', hidden names and odd characters.
+ */
+export function notePath(typed: string): string {
+  const hidden = typed.split('/').find((part) => part.trim().startsWith('.') && part.trim() !== '.' && part.trim() !== '..');
+  if (hidden) throw new HttpError(400, `Names cannot start with '.': "${hidden.trim()}"`);
+  const rel = cleanRelPath(typed.trim());
+  if (!rel) throw new HttpError(400, 'Give the note a name');
+  for (const part of rel.split('/')) {
+    if (part !== part.trim()) throw new HttpError(400, `Names cannot start or end with a space: "${part}"`);
+    if (/[\u0000-\u001f<>:"|?*]/.test(part)) throw new HttpError(400, `"${part}" contains a character that is not allowed in file names`);
+  }
+  return MARKDOWN.test(rel) ? rel : `${rel}.md`;
+}
+
+/** A new note starts with its name as the title. */
+export function initialContent(rel: string): string {
+  return `# ${path.posix.basename(rel).replace(MARKDOWN, '')}\n`;
+}
+
+/**
+ * Creates the note at rel inside root (a real path), making missing directories.
+ * Never overwrites: if the file exists the request is refused.
+ */
+export async function createNote(root: string, typed: string): Promise<string> {
+  const rel = notePath(typed);
+  const abs = path.join(root, ...rel.split('/'));
+
+  // The deepest directory that already exists must be inside the MurderSpace once symbolic links
+  // are followed; the directories below it are new, so they are too.
+  let existing = path.dirname(abs);
+  while (!(await fs.stat(existing).then((s) => s.isDirectory(), () => false))) {
+    if (existing === root || !existing.startsWith(root)) break;
+    existing = path.dirname(existing);
+  }
+  const real = await fs.realpath(existing).catch(() => '');
+  if (real !== root && !real.startsWith(root + path.sep)) throw new HttpError(403, `Outside the MurderSpace: ${rel}`);
+
+  try {
+    await fs.mkdir(path.dirname(abs), { recursive: true });
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === 'EEXIST' || code === 'ENOTDIR') throw new HttpError(409, `Part of "${rel}" is a file, not a directory`);
+    throw err;
+  }
+  try {
+    // 'wx': create only; fails if the file is already there, with no gap between checking and creating.
+    await fs.writeFile(abs, initialContent(rel), { flag: 'wx' });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'EEXIST') throw new HttpError(409, `"${rel}" already exists`);
+    throw err;
+  }
+  return rel;
+}

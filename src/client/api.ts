@@ -3,6 +3,7 @@
 import type {
   DirView,
   FileView,
+  NewNoteResult,
   NewSpaceRequest,
   SpaceInfo,
   SpaceSettingsResponse,
@@ -37,6 +38,7 @@ export const api = {
   settings: (space: string) => call<SpaceSettingsResponse>(`${spaceUrl(space)}/settings`),
   tree: (space: string) => call<TreeNode>(`${spaceUrl(space)}/tree`),
   file: (space: string, path: string) => call<FileView>(`${spaceUrl(space)}/file?path=${encodeURIComponent(path)}`),
+  createNote: (space: string, path: string) => call<NewNoteResult>(`${spaceUrl(space)}/notes`, sendJson('POST', { path })),
   setTask: (space: string, update: TaskUpdate) => call<TaskUpdateResult>(`${spaceUrl(space)}/task`, sendJson('POST', update)),
   dir: (space: string, path: string) => call<DirView>(`${spaceUrl(space)}/dir?path=${encodeURIComponent(path)}`),
 };

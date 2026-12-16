@@ -3,9 +3,20 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import type { DirEntry, DirView, FileView, NewSpaceRequest, SpacesResponse, TaskUpdate, TaskUpdateResult } from '../shared/types.ts';
+import type {
+  DirEntry,
+  DirView,
+  FileView,
+  NewNoteRequest,
+  NewNoteResult,
+  NewSpaceRequest,
+  SpacesResponse,
+  TaskUpdate,
+  TaskUpdateResult,
+} from '../shared/types.ts';
 import type { EventHub } from './events.ts';
 import { readNoteInfo, renderMarkdown } from './markdown.ts';
+import { createNote } from './notes.ts';
 import { HttpError, MARKDOWN, cleanRelPath, safeResolve } from './paths.ts';
 import type { SpaceManager } from './spaces.ts';
 import { readSettings } from './settings.ts';
@@ -55,6 +66,15 @@ export function createApp(spaces: SpaceManager, events: EventHub): express.Expre
     const { html, title } = renderMarkdown(src, { space: space.name, filePath: rel });
     const body: FileView = { path: rel, title, html, mtime: stat.mtimeMs };
     res.json(body);
+  });
+
+  // Creates a new note; directories in its path are created too.
+  app.post('/api/spaces/:space/notes', async (req, res) => {
+    const space = spaces.writable(req.params.space);
+    const body = (req.body ?? {}) as Partial<NewNoteRequest>;
+    if (typeof body.path !== 'string') throw new HttpError(400, 'Expected { path }');
+    const result: NewNoteResult = { path: await createNote(space.root, body.path) };
+    res.status(201).json(result);
   });
 
   // Ticks or unticks one task list item in a note.

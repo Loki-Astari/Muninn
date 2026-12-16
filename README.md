@@ -60,6 +60,16 @@ MurderSpace, ticking one saves the change into the markdown file, so the state i
 If the file was saved elsewhere since it was displayed, the tick is refused and the page reloads.
 Remote git MurderSpaces are read-only. Directory listings show how many of a note's tasks are done.
 
+## New notes
+
+Hover over a directory (or the MurderSpace name) in the sidebar and click **+**. Type a name and press Enter;
+Escape cancels. The note is created in that directory and opened.
+
+- Only notes are created. A path makes the directories it needs: `2027/january/Plans` creates
+  `2027/january/Plans.md`. A leading `/` starts from the MurderSpace root.
+- `.md` is added unless the name already ends in it. A new note starts with its name as the title (`# Plans`).
+- An existing file is never overwritten. Remote git MurderSpaces are read-only, so they have no **+**.
+
 ## Tables
 
 Sorting and filtering happen only in the browser; the markdown file is never changed.
