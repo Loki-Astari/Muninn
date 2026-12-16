@@ -1,5 +1,8 @@
 # Muninn
 
+[![CI](https://github.com/Loki-Astari/Muninn/actions/workflows/ci.yml/badge.svg)](https://github.com/Loki-Astari/Muninn/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Muninn (one of Odin's ravens: *memory*) shows the markdown notes in a directory in your web browser.
 
 A **MurderSpace** (a murder is a flock of crows) is a directory, and everything under it, holding markdown
@@ -136,3 +139,13 @@ examples/     A small MurderSpace to try things on
 Muninn listens on 127.0.0.1 only and refuses requests addressed to any host but localhost. Paths cannot leave
 a MurderSpace (symbolic links included), markdown is sanitised before display, and linked files are served
 with a sandbox policy so an SVG or HTML file from a cloned repository cannot run scripts.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Please report
+security problems privately, as described in [SECURITY.md](SECURITY.md). Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © Loki Astari

@@ -2,6 +2,24 @@
   "name": "muninn",
   "version": "0.1.0",
   "description": "Muninn: browse the markdown notes in your MurderSpaces from a web browser",
+  "keywords": [
+    "markdown",
+    "notes",
+    "viewer",
+    "editor",
+    "vim",
+    "local"
+  ],
+  "homepage": "https://github.com/Loki-Astari/Muninn#readme",
+  "bugs": {
+    "url": "https://github.com/Loki-Astari/Muninn/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Loki-Astari/Muninn.git"
+  },
+  "license": "MIT",
+  "author": "Loki Astari",
   "private": true,
   "type": "module",
   "engines": {

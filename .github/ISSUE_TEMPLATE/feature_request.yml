@@ -1,0 +1,21 @@
+name: Feature request
+description: An idea for Muninn
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: The task or problem, rather than a particular solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How might Muninn help?
+      description: The behaviour or interface you have in mind, if any.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways you have considered, or how you manage today.

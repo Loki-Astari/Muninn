@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      codemirror:
+        patterns: ['@codemirror/*', 'codemirror', '@replit/codemirror-vim']
+      types:
+        patterns: ['@types/*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
