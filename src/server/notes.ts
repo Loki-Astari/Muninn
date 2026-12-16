@@ -75,3 +75,21 @@ export async function deleteNote(root: string, typed: string): Promise<string> {
   await fs.unlink(abs);
   return rel;
 }
+
+/**
+ * Saves the editor's content into the note at rel, which must already exist.
+ * mtime is the modification time of the version that was edited: if the file has been saved since
+ * (in neovim, say) the save is refused, unless mtime is null, which means overwrite.
+ * Returns the new modification time.
+ */
+export async function saveNote(root: string, typed: string, content: string, mtime: number | null): Promise<number> {
+  const rel = cleanRelPath(typed);
+  if (!MARKDOWN.test(rel)) throw new HttpError(400, `Not a markdown file: ${rel}`);
+  const abs = await safeResolve(root, rel);
+  if (mtime !== null && (await fs.stat(abs)).mtimeMs !== mtime) {
+    throw new HttpError(409, 'The file has changed on disk since you started editing it');
+  }
+  // Written in place (not replaced), so links to the file and editors that have it open keep working.
+  await fs.writeFile(abs, content, 'utf8');
+  return (await fs.stat(abs)).mtimeMs;
+}

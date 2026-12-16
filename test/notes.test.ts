@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
-import { createNote, deleteNote, initialContent, notePath } from '../src/server/notes.ts';
+import { createNote, deleteNote, initialContent, notePath, saveNote } from '../src/server/notes.ts';
 
 describe('notePath', () => {
   test('adds .md and keeps the name as typed', () => {
@@ -103,5 +103,42 @@ describe('deleteNote', () => {
       await deleteNote(root, 'link.md');
       assert.equal(await fs.readFile(path.join(root, 'real.md'), 'utf8'), 'keep');
       await assert.rejects(fs.lstat(path.join(root, 'link.md')));
+    }));
+});
+
+describe('saveNote', () => {
+  async function withNote(run: (root: string, file: string, mtime: number) => Promise<void>): Promise<void> {
+    const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'muninn-')));
+    const file = path.join(root, 'n.md');
+    try {
+      await fs.writeFile(file, '# Old\n');
+      await run(root, file, (await fs.stat(file)).mtimeMs);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  }
+
+  test('saves the content and returns the new modification time', () =>
+    withNote(async (root, file, mtime) => {
+      const after = await saveNote(root, 'n.md', '# New\r\nkept as given\r\n', mtime);
+      assert.equal(await fs.readFile(file, 'utf8'), '# New\r\nkept as given\r\n');
+      assert.equal(after, (await fs.stat(file)).mtimeMs);
+    }));
+
+  test('refuses when the file changed since editing began, unless told to overwrite', () =>
+    withNote(async (root, file, mtime) => {
+      await new Promise((r) => setTimeout(r, 15));
+      await fs.writeFile(file, '# Changed in neovim\n');
+      await assert.rejects(saveNote(root, 'n.md', 'mine', mtime), /changed on disk/);
+      assert.equal(await fs.readFile(file, 'utf8'), '# Changed in neovim\n');
+      await saveNote(root, 'n.md', 'mine', null);
+      assert.equal(await fs.readFile(file, 'utf8'), 'mine');
+    }));
+
+  test('only saves existing notes inside the MurderSpace', () =>
+    withNote(async (root) => {
+      await assert.rejects(saveNote(root, 'new.md', 'x', null), /Not found/);
+      await assert.rejects(saveNote(root, 'x.txt', 'x', null), /Not a markdown/);
+      await assert.rejects(saveNote(root, '../n.md', 'x', null), /Bad path/);
     }));
 });

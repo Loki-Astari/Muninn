@@ -18,6 +18,7 @@ export interface MuninnConfig {
   port?: number;
   murderSpaces: SpaceConfig[];
   lastOpened?: string;
+  editor?: { vim?: boolean };
 }
 
 export const muninnHome = process.env.MUNINN_HOME
@@ -83,6 +84,7 @@ function validate(raw: unknown): MuninnConfig {
     port: typeof obj.port === 'number' ? obj.port : undefined,
     murderSpaces,
     lastOpened: typeof obj.lastOpened === 'string' ? obj.lastOpened : undefined,
+    editor: typeof obj.editor === 'object' && obj.editor !== null ? (obj.editor as MuninnConfig['editor']) : undefined,
   };
 }
 

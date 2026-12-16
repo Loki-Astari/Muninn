@@ -8,6 +8,8 @@
 import { DEFAULT_SETTINGS, type DirEntry, type ServerEvent, type SpaceInfo, type SpaceSettings, type TreeNode } from '../shared/types.ts';
 import { api } from './api.ts';
 import { type TableState, enhanceTables } from './tables.ts';
+import type { NoteEditor } from './editor.ts';
+import { confirmAction, el, showToast } from './ui.ts';
 import './styles.css';
 
 const MARKDOWN = /\.(md|markdown)$/i;
@@ -37,16 +39,6 @@ const treeNav = $<HTMLElement>('tree');
 const main = $<HTMLElement>('main');
 
 // ------------------------------------------------------------------ small helpers
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> & { className?: string } = {},
-  ...children: (Node | string | null | undefined)[]
-): HTMLElementTagNameMap[K] {
-  const node = Object.assign(document.createElement(tag), props);
-  for (const child of children) if (child != null) node.append(child);
-  return node;
-}
 
 const encodePath = (p: string) => p.split('/').map(encodeURIComponent).join('/');
 
@@ -80,9 +72,10 @@ function currentSpace(): SpaceInfo | undefined {
 
 // ------------------------------------------------------------------ navigation
 
-function navigate(url: string, push = true): void {
+async function navigate(url: string, push = true): Promise<void> {
+  if (!(await leaveEditor())) return;
   if (push) history.pushState(null, '', url);
-  void showLocation();
+  await showLocation();
 }
 
 async function showLocation(): Promise<void> {
@@ -127,7 +120,25 @@ document.addEventListener('click', (event) => {
   navigate(href);
 });
 
-window.addEventListener('popstate', () => void showLocation());
+window.addEventListener('popstate', async () => {
+  // The URL has already changed; if the reader keeps editing, put it back.
+  const editingUrl = state.route ? routeUrl(state.route) : '/';
+  if (!(await leaveEditor())) return history.pushState(null, '', editingUrl);
+  await showLocation();
+});
+
+window.addEventListener('beforeunload', (event) => {
+  if (editor?.isDirty()) event.preventDefault(); // the browser asks before leaving
+});
+
+// 'e' edits the note on screen (when not typing somewhere).
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'e' || event.metaKey || event.ctrlKey || event.altKey || editor) return;
+  const target = event.target as HTMLElement;
+  if (target.closest('input, textarea, select, [contenteditable], dialog')) return;
+  event.preventDefault();
+  void startEditing();
+});
 
 // ------------------------------------------------------------------ the MurderSpace picker
 
@@ -296,19 +307,6 @@ function inTree(path: string): boolean {
   return true;
 }
 
-/** Asks a yes/no question in a dialog; resolves true if the reader confirms. */
-function confirmAction(title: string, text: string, okLabel: string): Promise<boolean> {
-  const confirmDialog = $<HTMLDialogElement>('confirm-dialog');
-  $('confirm-title').textContent = title;
-  $('confirm-text').textContent = text;
-  $('confirm-ok').textContent = okLabel;
-  confirmDialog.returnValue = '';
-  confirmDialog.showModal();
-  return new Promise((resolve) => {
-    confirmDialog.addEventListener('close', () => resolve(confirmDialog.returnValue === 'ok'), { once: true });
-  });
-}
-
 function trashIcon(): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -397,7 +395,8 @@ async function submitNewNote(creating: NonNullable<typeof state.creating>): Prom
     const note = await api.createNote(route.space, path);
     state.creating = null;
     await loadTree();
-    navigate(routeUrl({ space: route.space, path: note.path, kind: 'file' }));
+    await navigate(routeUrl({ space: route.space, path: note.path, kind: 'file' }));
+    await startEditing(); // a new note holds only its title: start writing
   } catch (err) {
     creating.busy = false;
     creating.error = (err as Error).message;
@@ -445,7 +444,7 @@ let renderCount = 0;
 
 async function renderMain(keepScroll = false): Promise<void> {
   const route = state.route;
-  if (!route) return;
+  if (!route || editor) return;
   const ticket = ++renderCount;
   const scroll = keepScroll ? main.scrollTop : 0;
   const space = state.spaces.find((s) => s.name === route.space);
@@ -509,20 +508,49 @@ async function saveTask(box: HTMLInputElement, line: number, done: boolean): Pro
   }
 }
 
-let toastTimer: number | undefined;
-
-function showToast(text: string): void {
-  let toast = document.getElementById('toast');
-  if (!toast) document.body.append((toast = el('div', { id: 'toast' })));
-  toast.textContent = text;
-  toast.classList.add('visible');
-  clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toast.classList.remove('visible'), 4000);
-}
-
 function showMessage(title: string, text: string, isError = false): void {
   document.title = `${title} · Muninn`;
   main.replaceChildren(el('div', { className: 'message' }, el('h1', { textContent: title }), el('p', { className: isError ? 'error' : 'muted', textContent: text })));
+}
+
+// ------------------------------------------------------------------ editing
+
+let editor: NoteEditor | null = null;
+
+/** Opens the editor on the note on screen. */
+async function startEditing(): Promise<void> {
+  const route = state.route;
+  if (!route || route.kind !== 'file' || editor || currentSpace()?.readOnly) return;
+  try {
+    const { openEditor } = await import('./editor.ts'); // loaded on first use
+    const opened = await openEditor({
+      space: route.space,
+      path: route.path,
+      container: main,
+      onClose: () => {
+        editor = null;
+        main.classList.remove('editing');
+        void renderMain();
+      },
+    });
+    editor = opened;
+    main.classList.add('editing');
+  } catch (err) {
+    showToast(`Cannot edit: ${(err as Error).message}`);
+  }
+}
+
+/** Closes the editor before showing something else. Resolves false if the reader keeps editing. */
+async function leaveEditor(): Promise<boolean> {
+  if (!editor) return true;
+  if (editor.isDirty()) {
+    const ok = await confirmAction('Discard changes?', 'This note has unsaved changes. Leave the editor and lose them?', 'Discard');
+    if (!ok) return false;
+  }
+  editor?.destroy();
+  editor = null;
+  main.classList.remove('editing');
+  return true;
 }
 
 function breadcrumbs(route: Route): HTMLElement {
@@ -539,6 +567,11 @@ function breadcrumbs(route: Route): HTMLElement {
         : el('a', { href: routeUrl({ space: route.space, path, kind: 'dir' }), textContent: part }),
     );
   });
+  if (route.kind === 'file' && !currentSpace()?.readOnly) {
+    const edit = el('button', { className: 'edit-button', textContent: 'Edit', title: 'Edit this note (e)' });
+    edit.addEventListener('click', () => void startEditing());
+    nav.append(edit);
+  }
   return nav;
 }
 
@@ -717,7 +750,12 @@ function onServerEvent(event: ServerEvent): void {
     const parent = p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
     return parent === route.path || p.startsWith(route.path ? route.path + '/' : '');
   });
-  if (touchesView) void renderMain(true);
+  if (!touchesView) return;
+  if (editor) {
+    if (route.kind === 'file' && event.paths.includes(route.path)) void editor.diskChanged();
+  } else {
+    void renderMain(true);
+  }
 }
 
 function listen(): void {

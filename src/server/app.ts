@@ -10,13 +10,20 @@ import type {
   NewNoteRequest,
   NewNoteResult,
   NewSpaceRequest,
+  NoteSource,
+  Preferences,
+  PreviewRequest,
+  PreviewResult,
+  SaveNoteRequest,
+  SaveNoteResult,
   SpacesResponse,
   TaskUpdate,
   TaskUpdateResult,
 } from '../shared/types.ts';
 import type { EventHub } from './events.ts';
 import { readNoteInfo, renderMarkdown } from './markdown.ts';
-import { createNote, deleteNote } from './notes.ts';
+import { createNote, deleteNote, saveNote } from './notes.ts';
+import { loadConfig, updateConfig } from './config.ts';
 import { HttpError, MARKDOWN, cleanRelPath, safeResolve } from './paths.ts';
 import type { SpaceManager } from './spaces.ts';
 import { readSettings } from './settings.ts';
@@ -29,7 +36,7 @@ export function createApp(spaces: SpaceManager, events: EventHub): express.Expre
   const app = express();
   app.disable('x-powered-by');
   app.use(onlyLocalhost);
-  app.use(express.json());
+  app.use(express.json({ limit: '20mb' }));
 
   app.get('/api/spaces', (_req, res) => {
     const body: SpacesResponse = { spaces: spaces.list(), lastOpened: spaces.lastOpened };
@@ -95,6 +102,54 @@ export function createApp(spaces: SpaceManager, events: EventHub): express.Expre
     if (!MARKDOWN.test(rel)) throw new HttpError(400, `Not a markdown file: ${rel}`);
     const abs = await safeResolve(space.root, rel);
     const result: TaskUpdateResult = { mtime: await updateTaskInFile(abs, body.line!, body.done, body.mtime) };
+    res.json(result);
+  });
+
+  // ---- editing
+
+  app.get('/api/preferences', async (_req, res) => {
+    const config = await loadConfig();
+    const body: Preferences = { vim: config.editor?.vim ?? true };
+    res.json(body);
+  });
+
+  app.put('/api/preferences', async (req, res) => {
+    const body = (req.body ?? {}) as Partial<Preferences>;
+    if (typeof body.vim !== 'boolean') throw new HttpError(400, 'Expected { vim: true | false }');
+    await updateConfig((c) => {
+      c.editor = { ...c.editor, vim: body.vim };
+    });
+    res.status(204).end();
+  });
+
+  // The markdown of a note, for the editor.
+  app.get('/api/spaces/:space/source', async (req, res) => {
+    const space = spaces.writable(req.params.space);
+    const rel = cleanRelPath(String(req.query.path ?? ''));
+    if (!MARKDOWN.test(rel)) throw new HttpError(400, `Not a markdown file: ${rel}`);
+    const abs = await safeResolve(space.root, rel);
+    const [content, stat] = await Promise.all([fs.readFile(abs, 'utf8'), fs.stat(abs)]);
+    const body: NoteSource = { path: rel, content, mtime: stat.mtimeMs };
+    res.json(body);
+  });
+
+  app.put('/api/spaces/:space/source', async (req, res) => {
+    const space = spaces.writable(req.params.space);
+    const body = (req.body ?? {}) as Partial<SaveNoteRequest>;
+    if (typeof body.path !== 'string' || typeof body.content !== 'string' || (body.mtime !== null && typeof body.mtime !== 'number')) {
+      throw new HttpError(400, 'Expected { path, content, mtime }');
+    }
+    const result: SaveNoteResult = { mtime: await saveNote(space.root, body.path, body.content, body.mtime ?? null) };
+    res.json(result);
+  });
+
+  // Renders unsaved markdown for the editor's preview, exactly as the note would be shown.
+  app.post('/api/spaces/:space/preview', async (req, res) => {
+    const space = spaces.ready(req.params.space);
+    const body = (req.body ?? {}) as Partial<PreviewRequest>;
+    if (typeof body.path !== 'string' || typeof body.content !== 'string') throw new HttpError(400, 'Expected { path, content }');
+    const rel = cleanRelPath(body.path);
+    const result: PreviewResult = { html: renderMarkdown(body.content, { space: space.name, filePath: rel }).html };
     res.json(result);
   });
 

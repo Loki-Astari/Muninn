@@ -37,6 +37,7 @@ Created empty on first start. MurderSpaces can be added here or with **+ Add Mur
 - `git`: a remote repository, shallow-cloned into `~/.Muninn/cache/`. Use **refresh** in the sidebar to fetch
   the latest commit. `branch` is optional.
 - `port`: optional; the `PORT` environment variable overrides it.
+- `editor.vim`: vim key bindings in the editor (default `true`); also set from the editor's toolbar.
 - `MUNINN_HOME` (environment variable): use a directory other than `~/.Muninn`.
 
 ## MurderSpace settings: `.muninn.json`
@@ -59,6 +60,25 @@ Changes are picked up straight away by open pages.
 MurderSpace, ticking one saves the change into the markdown file, so the state is kept in source control.
 If the file was saved elsewhere since it was displayed, the tick is refused and the page reloads.
 Remote git MurderSpaces are read-only. Directory listings show how many of a note's tasks are done.
+
+## Editing notes
+
+Click **Edit** on a note (or press `e`). The editor opens with a live preview beside it, rendered exactly as
+the note will be shown. Remote git MurderSpaces are read-only.
+
+| | Vim on | Vim off |
+|---|---|---|
+| Save | `:w`, Ctrl/Cmd-S, **Save** | Ctrl/Cmd-S, **Save** |
+| Close | `:q` (`:q!` discards changes), **Close** | **Close** |
+| Save and close | `:wq`, `:x` | |
+
+- **Vim** and **Preview** can be switched off in the editor's toolbar. Vim is a personal preference, kept in
+  `~/.Muninn/config.json` (`"editor": { "vim": true }`); the preview choice is remembered by the browser.
+- Leaving the editor with unsaved changes (Close, another note, the back button, closing the tab) asks first.
+- If the note changes on disk while you edit it (in neovim, say): with no unsaved changes the editor simply
+  loads the new version; otherwise it offers to load the disk version or keep yours. Saving over a newer
+  version on disk always asks before overwriting.
+- Windows (CRLF) line endings are kept. The editor code loads only when a note is first edited.
 
 ## New notes
 

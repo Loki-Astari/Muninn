@@ -312,6 +312,18 @@ select {
   color: var(--muted);
 }
 
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.breadcrumbs .edit-button {
+  margin-left: auto;
+  padding: 2px 14px;
+  font-size: 13px;
+}
+
 .breadcrumbs .sep {
   margin: 0 6px;
 }
@@ -657,6 +669,164 @@ body[data-completed-tasks='strikethrough'] .markdown-body input:checked + .task-
 .hljs-meta,
 .hljs-params {
   color: var(--hl-attr);
+}
+
+/* ------------------------------------------------------------ editor (editor.ts) */
+
+#main.editing {
+  padding: 0;
+  overflow: hidden;
+}
+
+.editor-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+
+.editor-path {
+  font-weight: 600;
+}
+
+.editor-status {
+  color: var(--muted);
+}
+
+.editor-status.dirty {
+  color: var(--accent);
+}
+
+.editor-spacer {
+  flex: 1;
+}
+
+.editor-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.editor-toolbar button {
+  padding: 3px 14px;
+  font-size: 13px;
+}
+
+button.primary {
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.editor-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--error) 14%, var(--bg));
+  border-bottom: 1px solid var(--border);
+}
+
+.editor-banner[hidden] {
+  display: none;
+}
+
+.editor-banner span {
+  flex: 1;
+}
+
+.editor-banner button {
+  padding: 2px 10px;
+  font-size: 13px;
+}
+
+.editor-panes {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 0;
+}
+
+.editor-panes.with-preview {
+  grid-template-columns: 1fr 1fr;
+}
+
+.editor-pane {
+  min-height: 0;
+  min-width: 0;
+}
+
+.editor-pane .cm-editor {
+  height: 100%;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+.editor-pane .cm-editor.cm-focused {
+  outline: none;
+}
+
+.editor-pane .cm-scroller {
+  font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.editor-pane .cm-content {
+  padding: 14px 0;
+}
+
+.editor-pane .cm-gutters {
+  color: var(--muted);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+}
+
+.editor-pane .cm-activeLine,
+.editor-pane .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--selected-bg) 40%, transparent);
+}
+
+.editor-pane .cm-cursor {
+  border-left-color: var(--fg);
+}
+
+.editor-pane .cm-fat-cursor {
+  background: color-mix(in srgb, var(--accent) 45%, transparent) !important;
+}
+
+.editor-pane .cm-selectionBackground,
+.editor-pane .cm-focused .cm-selectionBackground {
+  background: var(--selected-bg) !important;
+}
+
+.editor-pane .cm-panels {
+  color: var(--fg);
+  background: var(--sidebar-bg);
+  border-top: 1px solid var(--border);
+  font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.preview-pane {
+  display: none;
+  min-width: 0;
+  overflow: auto;
+  padding: 18px 28px 40px;
+  border-left: 1px solid var(--border);
+}
+
+.with-preview .preview-pane {
+  display: block;
 }
 
 /* ------------------------------------------------------------ add dialog */

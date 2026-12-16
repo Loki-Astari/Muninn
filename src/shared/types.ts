@@ -56,6 +56,39 @@ export interface TaskUpdate {
   mtime: number;
 }
 
+/** A note's markdown, for the editor. */
+export interface NoteSource {
+  path: string;
+  content: string;
+  mtime: number;
+}
+
+export interface SaveNoteRequest {
+  path: string;
+  content: string;
+  /** NoteSource.mtime of the version being edited; null to overwrite whatever is on disk. */
+  mtime: number | null;
+}
+
+export interface SaveNoteResult {
+  mtime: number;
+}
+
+export interface PreviewRequest {
+  path: string;
+  content: string;
+}
+
+export interface PreviewResult {
+  html: string;
+}
+
+/** Personal preferences, kept in ~/.Muninn/config.json. */
+export interface Preferences {
+  /** Vim key bindings in the editor. */
+  vim: boolean;
+}
+
 export interface NewNoteRequest {
   /** What was typed, relative to the MurderSpace root: 'Ideas', '2027/january', 'plans/q1.md'. */
   path: string;
