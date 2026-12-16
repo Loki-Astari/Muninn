@@ -2,7 +2,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { HttpError, MARKDOWN, cleanRelPath } from './paths.ts';
+import { HttpError, MARKDOWN, cleanRelPath, safeResolve } from './paths.ts';
 
 /**
  * Turns what was typed into the path of a note: 'Meeting notes' -> 'Meeting notes.md',
@@ -57,5 +57,21 @@ export async function createNote(root: string, typed: string): Promise<string> {
     if ((err as NodeJS.ErrnoException).code === 'EEXIST') throw new HttpError(409, `"${rel}" already exists`);
     throw err;
   }
+  return rel;
+}
+
+/**
+ * Deletes the note at rel. Only markdown files are deleted, never directories, and a directory left
+ * empty is left in place. A symbolic link is removed itself; the file it points to is kept.
+ */
+export async function deleteNote(root: string, typed: string): Promise<string> {
+  const rel = cleanRelPath(typed);
+  if (!MARKDOWN.test(rel)) throw new HttpError(400, `Only notes can be deleted: ${rel}`);
+  await safeResolve(root, rel); // exists, and inside the MurderSpace once links are followed
+
+  const abs = path.join(root, ...rel.split('/'));
+  const stat = await fs.lstat(abs);
+  if (!stat.isFile() && !stat.isSymbolicLink()) throw new HttpError(400, `Not a file: ${rel}`);
+  await fs.unlink(abs);
   return rel;
 }

@@ -241,6 +241,92 @@ function treeList(nodes: TreeNode[], route: Route, dir: string): HTMLUListElemen
   );
 }
 
+// ------------------------------------------------------------------ deleting notes
+
+/** The trash can shown on a note's row in the tree. */
+function deleteNoteButton(node: TreeNode): HTMLButtonElement | null {
+  if (currentSpace()?.readOnly) return null;
+  const button = el('button', { className: 'row-action delete-note', title: `Delete ${node.path}` });
+  button.append(trashIcon());
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    void deleteNote(node.path);
+  });
+  return button;
+}
+
+async function deleteNote(path: string): Promise<void> {
+  const route = state.route;
+  if (!route) return;
+  const ok = await confirmAction(
+    'Delete note?',
+    `“${path}” will be deleted from disk. Its directory is left as it is. If the MurderSpace is in git, it can be got back from there.`,
+    'Delete',
+  );
+  if (!ok) return;
+
+  try {
+    await api.deleteNote(route.space, path);
+  } catch (err) {
+    showToast(`Not deleted: ${(err as Error).message}`);
+    return;
+  }
+  await loadTree();
+  // Showing the deleted note, or a directory it was the last note of? Move up to one still in the tree.
+  const shownPath = state.route?.path ?? '';
+  if (state.route?.space === route.space && (shownPath === path || !inTree(shownPath))) {
+    let dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+    while (dir && !inTree(dir)) dir = dir.includes('/') ? dir.slice(0, dir.lastIndexOf('/')) : '';
+    navigate(routeUrl({ space: route.space, path: dir, kind: 'dir' }));
+  } else {
+    renderTree();
+  }
+}
+
+/** Whether path is a directory or note shown in the tree ('' is the root, always there). */
+function inTree(path: string): boolean {
+  if (!path) return true;
+  let nodes = state.tree?.children ?? [];
+  const parts = path.split('/');
+  for (let i = 0; i < parts.length; i++) {
+    const node = nodes.find((n) => n.name === parts[i]);
+    if (!node) return false;
+    nodes = node.children ?? [];
+  }
+  return true;
+}
+
+/** Asks a yes/no question in a dialog; resolves true if the reader confirms. */
+function confirmAction(title: string, text: string, okLabel: string): Promise<boolean> {
+  const confirmDialog = $<HTMLDialogElement>('confirm-dialog');
+  $('confirm-title').textContent = title;
+  $('confirm-text').textContent = text;
+  $('confirm-ok').textContent = okLabel;
+  confirmDialog.returnValue = '';
+  confirmDialog.showModal();
+  return new Promise((resolve) => {
+    confirmDialog.addEventListener('close', () => resolve(confirmDialog.returnValue === 'ok'), { once: true });
+  });
+}
+
+function trashIcon(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '13');
+  svg.setAttribute('height', '13');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = document.createElementNS(ns, 'path');
+  shape.setAttribute('d', 'M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5');
+  shape.setAttribute('fill', 'none');
+  shape.setAttribute('stroke', 'currentColor');
+  shape.setAttribute('stroke-width', '1.4');
+  shape.setAttribute('stroke-linecap', 'round');
+  shape.setAttribute('stroke-linejoin', 'round');
+  svg.append(shape);
+  return svg;
+}
+
 // ------------------------------------------------------------------ new notes
 
 /** True while the tree is being rebuilt, when the input losing focus is not the reader leaving it. */
@@ -250,7 +336,7 @@ let renderingTree = false;
 function addNoteButton(dir: string): HTMLButtonElement | null {
   if (currentSpace()?.readOnly) return null;
   const button = el('button', {
-    className: 'add-note',
+    className: 'row-action add-note',
     textContent: '+',
     title: `New note in ${dir || state.route?.space || 'this MurderSpace'}`,
   });
@@ -328,7 +414,11 @@ function treeItem(node: TreeNode, route: Route): HTMLLIElement {
   });
 
   if (node.type === 'file') {
-    return el('li', { className: 'file' }, el('div', { className: 'row' + (selected ? ' selected' : '') }, el('span', { className: 'twisty' }), link));
+    return el(
+      'li',
+      { className: 'file' },
+      el('div', { className: 'row' + (selected ? ' selected' : '') }, el('span', { className: 'twisty' }), link, deleteNoteButton(node)),
+    );
   }
 
   const open = state.expanded.has(node.path);

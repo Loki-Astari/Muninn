@@ -214,8 +214,11 @@ select {
   text-decoration: none;
 }
 
-/* the '+' on a directory row: shown when the row is hovered */
-.add-note {
+/* buttons on a tree row ('+' on directories, the trash can on notes): shown when the row is hovered */
+.row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   width: 22px;
   height: 20px;
@@ -231,14 +234,18 @@ select {
   opacity: 0;
 }
 
-.row:hover > .add-note,
-.add-note:focus-visible {
+.row:hover > .row-action,
+.row-action:focus-visible {
   opacity: 1;
 }
 
-.add-note:hover {
+.row-action:hover {
   color: var(--fg);
   background: var(--selected-bg);
+}
+
+.delete-note:hover {
+  color: var(--error);
 }
 
 .new-note input {
@@ -719,12 +726,22 @@ dialog fieldset label {
 }
 
 /* :where() gives this general style no weight, so any specific button style wins. */
-button:where(:not(.twisty, .link-button, .sort-button, .table-magnifier, .add-note)) {
+button:where(:not(.twisty, .link-button, .sort-button, .table-magnifier, .row-action)) {
   padding: 6px 14px;
   background: var(--sidebar-bg);
   border: 1px solid var(--border);
   border-radius: 6px;
   cursor: pointer;
+}
+
+dialog button.danger {
+  color: #fff;
+  background: var(--error);
+  border-color: var(--error);
+}
+
+#confirm-text {
+  overflow-wrap: anywhere;
 }
 
 button[type='submit'] {

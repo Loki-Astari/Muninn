@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, test } from 'node:test';
-import { createNote, initialContent, notePath } from '../src/server/notes.ts';
+import { createNote, deleteNote, initialContent, notePath } from '../src/server/notes.ts';
 
 describe('notePath', () => {
   test('adds .md and keeps the name as typed', () => {
@@ -66,5 +66,42 @@ describe('createNote', () => {
       } finally {
         await fs.rm(outside, { recursive: true, force: true });
       }
+    }));
+});
+
+describe('deleteNote', () => {
+  async function withSpace(run: (root: string) => Promise<void>): Promise<void> {
+    const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'muninn-')));
+    try {
+      await run(root);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  }
+
+  test('deletes the note and leaves its directory, even when empty', () =>
+    withSpace(async (root) => {
+      await createNote(root, 'a/b/Only');
+      assert.equal(await deleteNote(root, 'a/b/Only.md'), 'a/b/Only.md');
+      assert.deepEqual(await fs.readdir(path.join(root, 'a/b')), []);
+    }));
+
+  test('deletes only notes', () =>
+    withSpace(async (root) => {
+      await fs.mkdir(path.join(root, 'dir.md'));
+      await fs.writeFile(path.join(root, 'pic.png'), '');
+      await assert.rejects(deleteNote(root, 'pic.png'), /Only notes/);
+      await assert.rejects(deleteNote(root, 'dir.md'), /Not a file/);
+      await assert.rejects(deleteNote(root, 'missing.md'), /Not found/);
+      await assert.rejects(deleteNote(root, '../x.md'), /Bad path/);
+    }));
+
+  test('a symbolic link is removed, not the file it points to', () =>
+    withSpace(async (root) => {
+      await fs.writeFile(path.join(root, 'real.md'), 'keep');
+      await fs.symlink(path.join(root, 'real.md'), path.join(root, 'link.md'));
+      await deleteNote(root, 'link.md');
+      assert.equal(await fs.readFile(path.join(root, 'real.md'), 'utf8'), 'keep');
+      await assert.rejects(fs.lstat(path.join(root, 'link.md')));
     }));
 });

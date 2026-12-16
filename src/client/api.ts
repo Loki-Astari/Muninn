@@ -39,6 +39,8 @@ export const api = {
   tree: (space: string) => call<TreeNode>(`${spaceUrl(space)}/tree`),
   file: (space: string, path: string) => call<FileView>(`${spaceUrl(space)}/file?path=${encodeURIComponent(path)}`),
   createNote: (space: string, path: string) => call<NewNoteResult>(`${spaceUrl(space)}/notes`, sendJson('POST', { path })),
+  deleteNote: (space: string, path: string) =>
+    call<void>(`${spaceUrl(space)}/notes?path=${encodeURIComponent(path)}`, { method: 'DELETE' }),
   setTask: (space: string, update: TaskUpdate) => call<TaskUpdateResult>(`${spaceUrl(space)}/task`, sendJson('POST', update)),
   dir: (space: string, path: string) => call<DirView>(`${spaceUrl(space)}/dir?path=${encodeURIComponent(path)}`),
 };

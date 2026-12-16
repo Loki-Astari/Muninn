@@ -16,7 +16,7 @@ import type {
 } from '../shared/types.ts';
 import type { EventHub } from './events.ts';
 import { readNoteInfo, renderMarkdown } from './markdown.ts';
-import { createNote } from './notes.ts';
+import { createNote, deleteNote } from './notes.ts';
 import { HttpError, MARKDOWN, cleanRelPath, safeResolve } from './paths.ts';
 import type { SpaceManager } from './spaces.ts';
 import { readSettings } from './settings.ts';
@@ -75,6 +75,13 @@ export function createApp(spaces: SpaceManager, events: EventHub): express.Expre
     if (typeof body.path !== 'string') throw new HttpError(400, 'Expected { path }');
     const result: NewNoteResult = { path: await createNote(space.root, body.path) };
     res.status(201).json(result);
+  });
+
+  // Deletes a note. Directories are never deleted, even when left empty.
+  app.delete('/api/spaces/:space/notes', async (req, res) => {
+    const space = spaces.writable(req.params.space);
+    await deleteNote(space.root, String(req.query.path ?? ''));
+    res.status(204).end();
   });
 
   // Ticks or unticks one task list item in a note.

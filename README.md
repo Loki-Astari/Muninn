@@ -70,6 +70,12 @@ Escape cancels. The note is created in that directory and opened.
 - `.md` is added unless the name already ends in it. A new note starts with its name as the title (`# Plans`).
 - An existing file is never overwritten. Remote git MurderSpaces are read-only, so they have no **+**.
 
+## Deleting notes
+
+Hover over a note in the sidebar and click the trash can, then confirm. Only the note is deleted: its directory
+is left on disk even when empty (it then drops out of the sidebar, as directories without notes do). A
+symbolic link is removed itself, not the file it points to. Remote git MurderSpaces are read-only.
+
 ## Tables
 
 Sorting and filtering happen only in the browser; the markdown file is never changed.
