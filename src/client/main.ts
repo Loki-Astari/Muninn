@@ -7,6 +7,7 @@
 
 import { DEFAULT_SETTINGS, type DirEntry, type ServerEvent, type SpaceInfo, type SpaceSettings, type TreeNode } from '../shared/types.ts';
 import { api } from './api.ts';
+import { type TableState, enhanceTables } from './tables.ts';
 import './styles.css';
 
 const MARKDOWN = /\.(md|markdown)$/i;
@@ -280,6 +281,9 @@ async function renderMain(keepScroll = false): Promise<void> {
 
 // ------------------------------------------------------------------ task lists
 
+/** How the reader has sorted and filtered the tables of the note on screen. */
+let tables: { key: string; states: TableState[] } = { key: '', states: [] };
+
 /** The note on screen, and the modification time of the version shown. */
 let shown: { space: string; path: string; mtime: number } | null = null;
 
@@ -357,6 +361,10 @@ async function fileView(route: Route): Promise<HTMLElement> {
   article.innerHTML = file.html; // already sanitised by the server
   shown = { space: route.space, path: route.path, mtime: file.mtime };
   if (!currentSpace()?.readOnly) enableTasks(article);
+
+  // Sorting and filtering are kept when the same note is redisplayed (after an edit in neovim, say).
+  const key = `${route.space}\u0000${route.path}`;
+  tables = { key, states: enhanceTables(article, tables.key === key ? tables.states : []) };
   return el(
     'div',
     { className: 'page' },

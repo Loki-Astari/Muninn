@@ -60,6 +60,20 @@ MurderSpace, ticking one saves the change into the markdown file, so the state i
 If the file was saved elsewhere since it was displayed, the tick is refused and the page reloads.
 Remote git MurderSpaces are read-only. Directory listings show how many of a note's tasks are done.
 
+## Tables
+
+Sorting and filtering happen only in the browser; the markdown file is never changed.
+
+- Click a column header to sort: ascending ▲, descending ▼, then back to the order in the file. Columns of
+  numbers (`1,024`, `$5`, `40%`) and dates (`2026-12-15`, `15 Dec 2026`) sort by value; text sorts naturally
+  (`item 2` before `item 10`). Empty cells always go last.
+- The magnifying glass at a table's top left shows and hides its filter tools (hidden at first; hiding them
+  clears the filters, sorting stays). **Filter rows…** keeps rows containing every word typed, anywhere
+  in the row. **Column filters** adds a filter under each header:
+  `text` contains, `=text` exact, `!text` does not contain, `>10` `<10` `>=10` `<=10` compare numbers, or dates
+  in a date column (`>2026-01-01`). **Reset** clears all of it. Escape clears the box you are in.
+- What you choose stays in place when the note is redisplayed after an edit.
+
 ## What is shown
 
 - The sidebar lists directories and markdown files (`.md`, `.markdown`) only. A directory with no markdown file

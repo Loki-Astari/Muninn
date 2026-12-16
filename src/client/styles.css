@@ -350,6 +350,144 @@ select {
   margin-bottom: 1em;
 }
 
+/* ---- sortable, filterable tables (tables.ts) */
+
+.table-wrap {
+  margin-bottom: 1em;
+}
+
+.table-wrap table {
+  margin-bottom: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.table-tools input,
+.column-filters input {
+  padding: 3px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.table-search {
+  width: 220px;
+}
+
+.markdown-body .table-tools button.table-toggle {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+.markdown-body .table-tools button.table-toggle.active {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.table-filter-tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-filter-tools[hidden] {
+  display: none;
+}
+
+.markdown-body .table-tools button.table-magnifier {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+}
+
+.markdown-body .table-tools button.table-magnifier:hover {
+  color: var(--fg);
+  border-color: var(--border);
+}
+
+.markdown-body .table-tools button.table-magnifier.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.table-count {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.table-count.filtered {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.markdown-body th .sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  text-align: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.markdown-body th[style*='right'] .sort-button {
+  justify-content: flex-end;
+}
+
+.markdown-body th[style*='center'] .sort-button {
+  justify-content: center;
+}
+
+.sort-arrow {
+  font-size: 10px;
+  color: var(--muted);
+  opacity: 0.45;
+}
+
+.sort-arrow.active {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.sort-button:hover .sort-arrow {
+  opacity: 1;
+}
+
+.column-filters th {
+  padding: 4px 6px;
+  font-weight: normal;
+}
+
+.column-filters input {
+  width: 100%;
+  min-width: 70px;
+  font-size: 12px;
+}
+
 .markdown-body th,
 .markdown-body td {
   padding: 6px 12px;
@@ -523,7 +661,8 @@ dialog fieldset label {
   margin-top: 16px;
 }
 
-button:not(.twisty):not(.link-button) {
+/* :where() gives this general style no weight, so any specific button style wins. */
+button:where(:not(.twisty, .link-button, .sort-button, .table-magnifier)) {
   padding: 6px 14px;
   background: var(--sidebar-bg);
   border: 1px solid var(--border);
